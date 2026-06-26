@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the experimental I31 Debug.sim conversion inside SGS_IPU_Toolchain."""
+"""Run the experimental Debug.sim conversion inside SGS_IPU_Toolchain."""
 
 from __future__ import annotations
 
@@ -57,6 +57,8 @@ def main() -> None:
     parser.add_argument("--input-shapes", default="1,3,640,640")
     parser.add_argument("--input-arrays", default="images")
     parser.add_argument("--output-arrays", default="output0")
+    parser.add_argument("--soc-version", default="SSC8627")
+    parser.add_argument("--internal-version", default="I31.0.0")
     args = parser.parse_args()
 
     sys.path.insert(0, "Scripts")
@@ -65,8 +67,9 @@ def main() -> None:
 
     import calibrator_custom
 
-    calibrator_custom.versions.VERSION = "I31.0.0"
+    calibrator_custom.versions.VERSION = args.internal_version
     patched_modules, patched_attrs = map_sgs_schema()
+    print(f"target_soc {args.soc_version}")
     print(f"schema_map modules={patched_modules} attrs={patched_attrs}")
     print(
         "forced_version",

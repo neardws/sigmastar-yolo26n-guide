@@ -4,6 +4,8 @@
 
 Target for this pass: official `YOLO26n`, offline single-image inference only.
 
+Board SoC provided by the user: `SSC8627`.
+
 Out of scope for this pass: camera input, RTSP, display, overlay UI, firmware flashing, and substituting YOLOv8/YOLO11 for YOLO26.
 
 ## Locations
@@ -120,6 +122,8 @@ Docker image used on the server:
 Important package observations:
 
 - `SGS_converter.py` rejects default SDK versions `1` and `Q_0` before useful CLI `soc_version` handling.
+- `calibrator_custom.set_soc_version("SSC8627")` returns `SSC8627`, but does not update `calibrator_custom.versions.VERSION`; `get_sdk_version()` remains `1`.
+- Forcing `calibrator_custom.versions.VERSION = "SSC8627.0.0"` prints `Not Found version: SSC8627.0.0` and fails early on `Transpose`.
 - `DirectoryDescription.txt` mentions `CompilerConfigS.yaml` and `IpuConfigS.ini`; the original extracted `cfg/` did not include them, so the server work copy added them from `CompilerConfig.yaml` and `ipu_config.ini`.
 - `calibrator_custom.set_soc_version("I31")` did not update `calibrator_custom.versions.VERSION` in this package.
 - Runtime loader strings show `py_wrapper1`, but no obvious loadable `py_wrapperI31`.
@@ -129,6 +133,8 @@ Conversion attempts:
 | Attempt | Result |
 | --- | --- |
 | End-to-end ONNX `[1,300,6]` | Failed on `TopK`: `onnx Topk is only supported in other branch!!!` |
+| Raw ONNX with `--soc_version SSC8627` | Stayed on SDK `1` path and failed on YOLO26 attention `MatMul` |
+| Forced `SSC8627.0.0` path | Not mapped by converter: `Not Found version: SSC8627.0.0`; then `Transpose` unsupported |
 | Raw ONNX `[1,84,8400]`, default SDK `1` path | Failed on YOLO26 attention `MatMul`: `the first and second dimension of the left operand are greater than 1 is not supported!` |
 | Forced `I31.0.0` path | Entered I31 branch, then hit schema mismatch: missing `BufferAddSize` in `tflite1_14` |
 | Forced I31 plus `Resize` static-size patch | Progressed further, then hit missing SGS schema functions |
@@ -154,7 +160,8 @@ cd /work/SGS_IPU_Toolchain_v1.3.8
 python /work/scripts/sgs_i31_debug_convert.py \
   --model-file /work/artifacts/yolo26n/yolo26n_raw_resize_sizes_sgs.onnx \
   --input-config /work/work/yolo26n/input_config.ini \
-  --output-file /work/artifacts/yolo26n/yolo26n_raw_resize_sizes_sgs_i31_float.sim
+  --output-file /work/artifacts/yolo26n/yolo26n_raw_resize_sizes_sgs_i31_float.sim \
+  --soc-version SSC8627
 ```
 
 When running inside the Docker container, mount `~/sigmastar-yolo26n` at `/work` and sync this repo's `scripts/` directory to `~/sigmastar-yolo26n/scripts/` first.
@@ -189,10 +196,10 @@ sdk/verify/sample_code/source/ifliegen/dla/det_demo/
 
 ## Next Action
 
-Ask SigmaStar/CoMake for the correct SGS IPU Toolchain package or exact conversion settings for this IFLIEGEN board SoC. Specifically ask for:
+Ask SigmaStar/CoMake for the correct SGS IPU Toolchain package or exact conversion settings for `SSC8627`. Specifically ask for:
 
-- Correct `soc_version` for this board.
-- Matching Python pywrapper/runtime backend for that `soc_version`.
+- Correct internal SGS version name for `SSC8627`.
+- Matching Python pywrapper/runtime backend for `SSC8627`.
 - Whether this package is expected to include `CompilerConfigS.yaml` and `IpuConfigS.ini`.
 - Whether YOLO26-style attention `MatMul` is supported by the intended IPU branch.
 - The official route from Debug model to float/fixed `.sim` and final `.img`.

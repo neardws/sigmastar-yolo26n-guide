@@ -13,6 +13,7 @@ V1 scope is offline image inference only. Do not add camera, RTSP, display, over
 - Workspace: `/Users/neardws/Documents/sigmastar`
 - Git remote: `https://github.com/neardws/sigmastar.git`
 - Board serial: `/dev/cu.usbserial-0001`, `115200 8N1`
+- Board SoC: `SSC8627`
 - Board model: `IFLIEGEN`
 - Kernel: `Linux 4.9.84`
 - Userland route: uClibc-oriented, writable `/config` and `/customer`
@@ -103,12 +104,14 @@ The supplied `SGS_IPU_Toolchain_v1.3.8(1).tar.xz` does not currently produce a d
 Observed boundaries:
 
 - Default toolchain version is `VERSION = '1.3.8_verified_26042315'`, so `get_sdk_version()` is `1`.
-- `SGS_converter.py` rejects this default path for new SGS conversion before useful `soc_version` handling.
+- `--soc_version SSC8627` is accepted syntactically, but `set_soc_version("SSC8627")` does not update `calibrator_custom.versions.VERSION`; conversion remains on SDK version `1`.
+- Forcing `SSC8627.0.0` prints `Not Found version: SSC8627.0.0` and fails early.
 - Default conversion of raw YOLO26n fails on a `MatMul` limitation.
 - Forcing the I31 path plus ONNX `Resize` size patching reaches Debug model generation.
 - The bundled runtime backend exposes `py_wrapper1`, but not a usable I31 pywrapper; converting the I31 Debug model back to float fails.
+- The self-contained wrapper `scripts/yolo26n_sgs_convert.sh` also fails in the first direct `ConvertTool.py onnx` step on YOLO26n attention `MatMul`.
 
-Next useful action is to obtain the correct SGS IPU toolchain/runtime package for this board SoC, or official guidance for the exact `soc_version` and pywrapper combination. Do not spend time writing the board runner until a real `.img` exists.
+Next useful action is to obtain the correct SGS IPU toolchain/runtime package or internal version mapping for `SSC8627`. Do not spend time writing the board runner until a real `.img` exists.
 
 ## Deployment Plan
 
@@ -147,7 +150,7 @@ For YOLO26n, verify these instead of assuming YOLOv8n compatibility:
 - Input format can be `YUV_NV12` or another board-friendly format.
 - Input shape is known, likely `640x640` but must be checked from the converted model.
 - Output tensor layout and decode logic match YOLO26n, not just YOLOv8n.
-- The target `soc_version` for conversion is correct for IFLIEGEN; do not hard-code `PCUPID` unless the local toolchain/docs confirm it is valid for this board.
+- The target `soc_version` is `SSC8627`; do not hard-code `PCUPID` or replace it with another chip unless the local toolchain/docs confirm that mapping.
 
 ## Boundaries
 

@@ -25,12 +25,15 @@ Server-side model export is working. The official `yolo26n.pt` loads through Ult
 
 SGS conversion is not yet producing a deployable board `.img`. The supplied `SGS_IPU_Toolchain_v1.3.8(1).tar.xz` can generate an experimental Debug intermediate after ONNX resize patching and schema mapping, but the bundled runtime backend does not load it as a float `.sim`. The detailed run log is in [docs/yolo26n-offline/2026-06-26-server-bringup.md](docs/yolo26n-offline/2026-06-26-server-bringup.md).
 
+A minimal OpenDLAModel-style local wrapper now exists, but the direct `ConvertTool.py onnx` path still fails on YOLO26n attention `MatMul` before producing `yolo26n_float.sim`. See [docs/yolo26n-offline/2026-06-26-self-contained-sgs-template.md](docs/yolo26n-offline/2026-06-26-self-contained-sgs-template.md).
+
 ## Current Board
 
 Serial baseline is archived at [docs/board-baseline/2026-06-26-ifliegen-serial.md](docs/board-baseline/2026-06-26-ifliegen-serial.md).
 
 Known facts from the board:
 
+- SoC: `SSC8627`
 - Device-tree model: `IFLIEGEN`
 - Kernel: `Linux 4.9.84`
 - CPU: ARMv7, 2 cores
@@ -108,10 +111,12 @@ Local SDK paths worth checking after extraction:
 ## Scripts
 
 - [scripts/export_yolo26n_onnx.py](scripts/export_yolo26n_onnx.py) exports official `YOLO26n` ONNX variants and patches fixed `Resize` sizes for SGS.
-- [scripts/sgs_i31_debug_convert.py](scripts/sgs_i31_debug_convert.py) reproduces the experimental I31 Debug conversion inside the SGS toolchain process.
+- [scripts/sgs_i31_debug_convert.py](scripts/sgs_i31_debug_convert.py) reproduces the experimental Debug conversion for the SSC8627 bring-up inside the SGS toolchain process.
+- [scripts/yolo26n_sgs_convert.sh](scripts/yolo26n_sgs_convert.sh) is the minimal direct SGS conversion wrapper.
+- [scripts/yolo26n_preprocess.py](scripts/yolo26n_preprocess.py) is the YOLO26n calibration preprocessing script.
 
 ## Next Step
 
-Get the correct SGS IPU toolchain/runtime package for the IFLIEGEN target SoC, or vendor guidance for the correct `soc_version` and pywrapper combination. The current package reports `VERSION = '1.3.8_verified_26042315'`, defaults to SDK version `1`, and does not expose a loadable I31 runtime backend.
+Get the correct SGS IPU toolchain/runtime package or mapping for `SSC8627`. The current package accepts `--soc_version SSC8627` syntactically, but still stays on SDK version `1`; forcing `SSC8627.0.0` is not mapped by the converter, and the package does not expose a loadable SSC8627 runtime backend.
 
 After a real `.img` is produced, run the existing IFLIEGEN DLA/IPU sample path before writing a new runtime.
