@@ -107,6 +107,41 @@ The toolchain parser can parse the YOLO26n `SGSI` image, but does not parse the
 SDK `IG02` images. This confirms that the bundled v1.3.8 packer/parser and the
 board runtime are on different image container families.
 
+## Header Structure Check
+
+A direct header comparison shows the two containers are not interchangeable.
+
+The current YOLO26n `SGSI` image begins with tensor metadata in the first
+header words:
+
+```text
+0000  53 47 53 49 01 00 00 00 01 00 00 00 01 00 00 00  SGSI............
+0010  01 00 00 00 01 00 00 00 80 02 00 00 80 02 00 00  ................
+0020  03 00 00 00 10 00 00 00 03 00 00 00 00 00 00 00  ................
+```
+
+The SDK `IG02` images instead begin with an I31 runtime version string and
+multiple 64-bit-looking offset/size fields:
+
+```text
+0000  49 47 30 32 00 00 00 00 02 00 00 00 02 00 00 00  IG02............
+0010  49 33 31 2e 30 2e 31 5f 76 65 72 69 66 69 65 64  I31.0.1_verified
+0020  5f 32 35 30 36 31 30 31 30 00 00 00 00 00 00 00  _25061010.......
+0050  00 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00  . ..............
+0060  00 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00  .@..............
+```
+
+Other SDK models follow the same pattern:
+
+```text
+IG02, I31.0.3_verified_25111209
+IG02, I31.0.4_verified_25121011
+```
+
+So a header-only rewrite would at best pass the magic check and then fail on
+layout/version/hash/section fields. It is not a credible path to a runnable
+YOLO26n model.
+
 ## Search Result
 
 Searched the extracted IFLIEGEN `sdk`, `project`, and `SGS_IPU_Toolchain_v1.3.8`
