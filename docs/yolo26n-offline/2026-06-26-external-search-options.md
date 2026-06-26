@@ -42,6 +42,16 @@ CHIP_LIST pcupid OpenDLAModel
 CHIP_LIST ifliegen
 SSU938X sim_sgsimg
 I31.0.5_verified_26012214
+OpenDLAModel FAE Sigmastar
+OpenDLAModel 网盘 Sigmastar
+星宸 OpenDLAModel
+星宸 SGS_IPU_Toolchain
+星宸 MI_IPU_GetOfflineModeStaticInfo
+KODO-SSC378-IPC
+KODO-SSC378-CARDV
+SSC378DE MI_IPU
+SSC378DE OpenDLA
+SSC378DE IG02
 ```
 
 GitHub search found no public `image-dev_model_convert.tar`, no public
@@ -54,6 +64,12 @@ article reposts of the same flow. They confirm the public YOLOv8 example uses
 `image-dev_model_convert.tar`, `OpenDLAModel`, and a board-specific `CHIP_LIST`
 such as `pcupid`; they did not expose an IFLIEGEN/SSC8627 mapping or an `IG02`
 packer.
+
+Additional forum/community searches did not find a downloadable conversion
+package. A Gitee search surfaced `KODO-SSC378-IPC` / `KODO-SSC378-CARDV`, but
+direct Git access requested credentials from this machine, so no public model
+conversion files could be inspected there. Treat that as a possible vendor SDK
+lead, not evidence of an available OpenDLA package.
 
 ## Public Documentation
 
@@ -83,6 +99,40 @@ It is useful as process evidence only: set the correct board `CHIP_LIST`, run
 the matching OpenDLAModel conversion script, then validate the `.img` on the
 target runtime. It does not answer what `CHIP_LIST` should be for IFLIEGEN, and
 it does not provide the `IG02` packer needed by the current board runtime.
+
+## Other Community Findings
+
+### OpenIPC / SSC378DE
+
+Public OpenIPC repositories mention `ssc378de` as a SigmaStar SoC model, for
+example in firmware build configs. GitHub searches for `ssc378de` plus
+`mi_ipu`, `OpenDLA`, `SGS_IPU`, or `IG02` did not find a model conversion path.
+
+This is useful only as SoC-family context. OpenIPC does not appear to publish
+the SigmaStar IPU/OpenDLA conversion tooling needed for this task.
+
+### Gitee KODO SDK Lead
+
+Search results mention KODO SSC378 SDK repositories:
+
+```text
+KODO-SSC378-IPC
+KODO-SSC378-CARDV
+```
+
+They may be adjacent to the user's `SSC8627`/SSC378 family, but Git access
+requested credentials and no public `OpenDLAModel`, `image-dev_model_convert`,
+`IG02`, or `MI_IPU` conversion files were confirmed. If access becomes
+available, check those packages for:
+
+```text
+OpenDLAModel/
+image-dev_model_convert.tar
+SGS_IPU_Toolchain/
+convert.sh
+IG02
+I31.0.*
+```
 
 ## GitHub Findings
 
