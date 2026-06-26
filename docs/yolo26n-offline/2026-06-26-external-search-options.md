@@ -31,12 +31,29 @@ SSTAR_Dla_yolov8_det
 yolov8s_y248_SSU938X_20230607_fixed.sim_sgsimg.img
 SGS_IPU_SDK_v1.2.3 yolov5
 SGS_IPU_SDK_vQ_0.1.0
+site:gitee.com MI_IPU_GetOfflineModeStaticInfo yolov8
+site:gitee.com SGS_IPU convert.sh
+site:gitee.com OpenDLAModel
+site:csdn.net SGS_IPU_Toolchain
+site:csdn.net OpenDLAModel Sigmastar
+site:csdn.net image-dev_model_convert.tar
+site:dev.comake.online image-dev_model_convert.tar
+CHIP_LIST pcupid OpenDLAModel
+CHIP_LIST ifliegen
+SSU938X sim_sgsimg
+I31.0.5_verified_26012214
 ```
 
 GitHub search found no public `image-dev_model_convert.tar`, no public
 OpenDLAModel release, and no public `IG02` packer. The only direct hit for
 `image-dev_model_convert.tar` was this private repo after our documentation was
 pushed.
+
+Follow-up Chinese/community searches mostly found CoMake documentation or
+article reposts of the same flow. They confirm the public YOLOv8 example uses
+`image-dev_model_convert.tar`, `OpenDLAModel`, and a board-specific `CHIP_LIST`
+such as `pcupid`; they did not expose an IFLIEGEN/SSC8627 mapping or an `IG02`
+packer.
 
 ## Public Documentation
 
@@ -60,6 +77,12 @@ Relevant points:
 
 This makes guessing `CHIP_LIST` a bad use of time. The missing item is still the
 vendor mapping/package for IFLIEGEN/SSC8627.
+
+The public `pcupid`/SSU938X YOLOv8 flow is not directly portable to this board.
+It is useful as process evidence only: set the correct board `CHIP_LIST`, run
+the matching OpenDLAModel conversion script, then validate the `.img` on the
+target runtime. It does not answer what `CHIP_LIST` should be for IFLIEGEN, and
+it does not provide the `IG02` packer needed by the current board runtime.
 
 ## GitHub Findings
 
