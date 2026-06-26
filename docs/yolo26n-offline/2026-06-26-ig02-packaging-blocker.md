@@ -142,6 +142,53 @@ So a header-only rewrite would at best pass the magic check and then fail on
 layout/version/hash/section fields. It is not a credible path to a runnable
 YOLO26n model.
 
+## Runtime Recognition Path
+
+The IFLIEGEN `libmi_ipu.so` files are built with debug symbols. Disassembly of
+the glibc runtime confirms that the rejection happens inside the runtime model
+header check, not in the sample probe.
+
+`MI_IPU_GetOfflineModeStaticInfo` reads the first 8192 bytes and compares the
+first four bytes against `IG02`:
+
+```text
+000080d2  read 0x2000 bytes from model
+000080f6  load expected string
+000080fe  model header pointer
+00008100  strncmp(header, "IG02", 4)
+00008106  branch to failure if not equal
+00008248  return 0x36
+```
+
+The same `.rodata` block contains the expected magic and failure message:
+
+```text
+a07c  49 47 30 32 00 00 00 00 4d 6f 64 65 6c 20 6e 6f  IG02....Model no
+a08c  74 20 72 65 63 6f 67 6e 69 7a 65 64 21 21 21 20  t recognized!!!
+a09c  54 68 69 73 20 6d 6f 64 65 6c 20 69 73 20 6e 6f  This model is no
+a0ac  74 20 53 47 53 20 6f 66 66 6c 69 6e 65 20 6d 6f  t SGS offline mo
+a0bc  64 65 6c 0a                                      del.
+```
+
+`_MI_IPU_CreateCHNWrap` performs the same magic check, then checks that the
+version string at offset `0x10` starts with `I31`:
+
+```text
+0000467c  strncmp(header, "IG02", 4)
+0000468a  branch to failure if not equal
+00004698  compare header[0x10] with 'I'
+000046fa  compare header[0x11] with '3'
+00004700  compare header[0x12] with '1'
+```
+
+This explains the board behavior:
+
+- the YOLO26n `SGSI` image fails the first `IG02` magic check and returns
+  `ret=54`;
+- even a fake magic rewrite would then face the `I31` version and section-field
+  checks;
+- the runtime has no visible `SGSI` compatibility path.
+
 ## Search Result
 
 Searched the extracted IFLIEGEN `sdk`, `project`, and `SGS_IPU_Toolchain_v1.3.8`
@@ -173,6 +220,42 @@ and `Model version: %s doesn't match this platform`. None contains `SGSI`.
 
 The reverse check over `SGS_IPU_Toolchain_v1.3.8` found no file containing
 `IG02`.
+
+Some IFLIEGEN tool archives have misleading suffixes: several `*.tar.gz` files
+under `Ifliegen_ILSSV02C11/Tools/` are actually zip archives. They were checked
+again with zip listing. The hits are unrelated UI/flash/calibration utilities;
+none contains IPU/OpenDLA/SGS model conversion tools.
+
+The `*.7z` archives under `Ifliegen_ILSSV02C11/Tools/` were also listed with
+`bsdtar`; none contains IPU/OpenDLA/SGS model conversion tools.
+
+## Alternative Runtime Path Check
+
+The public `mi_ipu` header exposes one model-loading API family:
+
+```text
+MI_IPU_GetOfflineModeStaticInfo
+MI_IPU_CreateCHN
+MI_IPU_CreateCHNWithUserMem
+MI_IPU_GetInOutTensorDesc
+MI_IPU_Invoke / MI_IPU_Invoke2 / MI_IPU_SubNetInvoke
+```
+
+There is no separate API for SGS v1.3.8 `SGSI` images.
+
+The higher-level SDK DLA samples and `libsgsalgo_*` libraries do not bypass this
+check. Their strings and source references show they call the same runtime APIs:
+
+```text
+MI_IPU_GetOfflineModeStaticInfo
+MI_IPU_CreateDevice
+MI_IPU_CreateCHN
+MI_IPU_GetInOutTensorDesc
+MI_IPU_Invoke
+```
+
+So trying the detection demo or `sgs_det` wrapper with the current YOLO26n
+`SGSI` image would fail at the same model recognition gate.
 
 ## Public Documentation Check
 
