@@ -17,6 +17,7 @@ Captured on 2026-06-26 from macOS over a Waveshare CP2102 USB-to-UART adapter.
 - Architecture: `armv7l`
 - CPU: 2 x ARMv7 Processor rev 5, hardware reported as `SGS Soc (Flattened Device Tree)`
 - BusyBox: `v1.20.2`, built `2023-09-27 17:40:26 CST`
+- Userland ABI: glibc 2.30, loader `/lib/ld-linux-armhf.so.3`
 - Visible RAM: `44752 kB`
 - Root filesystem: read-only `squashfs`, mounted at `/`
 - Writable volumes: `/config` and `/customer` on UBIFS
@@ -134,3 +135,4 @@ ubi0: good PEBs: 842, bad PEBs: 4, corrupted PEBs: 0
 - The console periodically printed `[INFO]:ST_Common_Pause[71]: press q to exit` during capture.
 - Sending `q` at the shell returned `-/bin/sh: q: not found`, so that message appears to come from another running process or log source rather than the active shell.
 - Commands used were read-only: `date`, `uname`, `/proc/*` reads, `df`, `mount`, `ip addr`, `ps`, and filtered `dmesg`.
+- Later model-probe work confirmed that board-side executables must be glibc/armhf compatible. uClibc-built binaries fail to start because `/lib/ld-uClibc.so.0` is not present.

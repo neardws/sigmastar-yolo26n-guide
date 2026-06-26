@@ -16,7 +16,7 @@ V1 scope is offline image inference only. Do not add camera, RTSP, display, over
 - Board SoC: `SSC8627`
 - Board model: `IFLIEGEN`
 - Kernel: `Linux 4.9.84`
-- Userland route: uClibc-oriented, writable `/config` and `/customer`
+- Userland route: glibc 2.30 armhf, writable `/config` and `/customer`
 - IPU runtime: `mi_ipu` lib/driver `v1.0.7`
 - Kernel log chip hint: `chipidx 18, revision 1`
 - IPU module build: `project_commit.e011565 sdk_commit.d0b70b1 sdklinux_commit.f3e02de build_time.2026-04-09_18-22-02`
@@ -49,7 +49,15 @@ Known bad or suspect inputs:
 - `Ifliegen_ILSSV02C11/Tools/ToolChain/gcc-linaro-9.1.0-2019.11-x86_64_arm-eabi.tar.gz`
 - `Ifliegen_ILSSV02C11/Tools/ToolChain/gcc-linaro-9.1.0-2020.07-x86_64_arm-linux-gnueabihf.tar.gz`
 
-Both failed `gzip -t`; do not use them until re-copied or replaced.
+Both failed full extraction. However, the `arm-linux-gnueabihf` package did
+partially extract a usable glibc 2.30 sysroot under:
+
+```text
+~/sigmastar-yolo26n/gcc-linaro-9.1.0-2020.07-x86_64_arm-linux-gnueabihf/arm-linux-gnueabihf/libc
+```
+
+Use that sysroot only as a compatibility link target; do not treat the package
+as a complete compiler until re-copied or replaced.
 
 ## Build Server Setup
 
@@ -80,6 +88,9 @@ arm-linaro-linux-uclibcgnueabihf-gcc -v
 Verified server-side compiler:
 
 - `arm-linaro-linux-uclibcgnueabihf-gcc (crosstool-NG 1.24.0) 9.1.0`
+- Ubuntu package `arm-linux-gnueabihf-gcc` can compile glibc runner probes, but
+  must be linked against the board-compatible glibc 2.30 sysroot. Its default
+  Ubuntu 24.04 sysroot emits `GLIBC_2.34` and will not run on the board.
 
 If SSH resets, retry once before changing assumptions; earlier probes showed the server is usable but can be flaky.
 
@@ -133,6 +144,14 @@ Stop at the first working rung:
 3. Convert or obtain YOLO26n as an SGS offline model.
 4. Validate the offline model with board-side simulator or the smallest available DLA/IPU sample.
 5. Only then modify the camera pipeline or postprocess.
+
+Current board probe result:
+
+- SDK `fr_cos256.img` starts successfully and returns tensor descriptors.
+- Current YOLO26n `yolo26n_640x640.img` fails at `MI_IPU_GetOfflineModeStaticInfo`
+  with `ret=54 hex=0x36` and `Model not recognized!!! This model is not SGS offline model`.
+- SDK model header prefix is `IPU2`; current YOLO26n image header prefix is `SGSI`.
+- Do not write the offline image runner until YOLO26n is packaged as a runtime-accepted `IPU2` model.
 
 Relevant extracted paths:
 
