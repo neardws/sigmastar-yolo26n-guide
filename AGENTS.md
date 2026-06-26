@@ -150,8 +150,9 @@ Current board probe result:
 - SDK `fr_cos256.img` starts successfully and returns tensor descriptors.
 - Current YOLO26n `yolo26n_640x640.img` fails at `MI_IPU_GetOfflineModeStaticInfo`
   with `ret=54 hex=0x36` and `Model not recognized!!! This model is not SGS offline model`.
-- SDK model header prefix is `IPU2`; current YOLO26n image header prefix is `SGSI`.
-- Do not write the offline image runner until YOLO26n is packaged as a runtime-accepted `IPU2` model.
+- SDK model header prefix bytes are `IG02`; current YOLO26n image header prefix is `SGSI`.
+- Do not try a header-only rewrite from `SGSI` to `IG02`; the container schemas differ.
+- Do not write the offline image runner until YOLO26n is packaged as a runtime-accepted `IG02` model.
 
 Relevant extracted paths:
 

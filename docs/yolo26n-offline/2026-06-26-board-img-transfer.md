@@ -94,6 +94,6 @@ Use the existing IFLIEGEN DLA/IPU sample path to confirm that the board runtime 
 
 Follow-up result is archived in [../board-baseline/2026-06-26-ifliegen-model-probe.md](../board-baseline/2026-06-26-ifliegen-model-probe.md):
 
-- The board runtime accepts an SDK `IPU2` model (`fr_cos256.img`) and returns tensor descriptors.
+- The board runtime accepts an SDK `IG02` model (`fr_cos256.img`) and returns tensor descriptors.
 - The current YOLO26n artifact has an `SGSI` header and fails `MI_IPU_GetOfflineModeStaticInfo` with `ret=54 hex=0x36`.
 - Runner work should stay paused until YOLO26n is repackaged as a runtime-accepted offline model.
