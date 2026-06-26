@@ -117,6 +117,68 @@ The `Maruko-ILS00_TINY_V1.5.0.zip` package was checked by listing its archive
 contents. It contains board tools, flash tools, and cross toolchains, but no
 OpenDLA/SGS conversion package or `IG02` model packer.
 
+A broader archive manifest scan over the local IFLIEGEN package found:
+
+- no `OpenDLAModel`;
+- no `image-dev_model_convert.tar`;
+- no alternate `SGS_IPU_Toolchain`;
+- no host-side `IG02` packer;
+- only SDK-provided prebuilt `I31.*.img` models under `project/board/ifliegen/dla_file/ipu_net/`.
+
+The IFLIEGEN SDK IPU runtime libraries were also checked:
+
+```text
+project/release/chip/ifliegen/usbcam/common/uclibc/9.1.0/arm/release/mi_libs/dynamic/libmi_ipu.so
+project/release/chip/ifliegen/ipc/common/uclibc/9.1.0/arm/release/mi_libs/dynamic/libmi_ipu.so
+project/release/chip/ifliegen/ipc/common/glibc/9.1.0/arm/release/mi_libs/dynamic/libmi_ipu.so
+```
+
+Each contains `IG02`, `Model not recognized!!! This model is not SGS offline model`,
+and `Model version: %s doesn't match this platform`. None contains `SGSI`.
+
+The reverse check over `SGS_IPU_Toolchain_v1.3.8` found no file containing
+`IG02`.
+
+## Public Documentation Check
+
+The public CoMake IPU Toolchain documentation describes `OpenDLAModel` as the
+reference deployment package that wraps IPU Toolchain conversion commands and
+contains ONNX models, config examples, preprocessing scripts, and `convert.sh`:
+
+```text
+https://doc.comake.online/IPU_Sigdoc_zh/index.html
+https://doc.comake.online/SGS_IPU_Toolchain_25111209-S21_zh/module/OpenDLA/OpenDLA.html
+```
+
+The same documentation says the full customer release tool layout is expected
+to include:
+
+```text
+IPU_SDK_Release/
+  docker/
+  SGS_IPU_Toolchain/
+  OpenDLAModel/
+```
+
+and that these development tools are provided by FAE.
+
+For YOLOv8, the public OpenDLA page says `OpenDLAModel` corresponds to the
+contents extracted from `image-dev_model_convert.tar`, and the conversion is
+run inside the SGS Docker environment:
+
+```text
+cd /work/SGS_XXX/OpenDLAModel
+bash convert.sh -a detection/yolov8 -c config/detection_yolov8.cfg -p SGS_IPU_Toolchain_absolute_path -s false
+```
+
+It also states that `CHIP_LIST` in the detection config must match the board
+platform, otherwise the model cannot run on the device.
+
+The public chip support list includes `iford`, `ifado`, and `pcupid`, but not
+`ifliegen` by name. Because our board package is named `ifliegen` and the
+runtime models are `I31.*`/`IG02`, this mapping still needs vendor confirmation
+instead of guessing a different chip name.
+
 ## Conclusion
 
 With the files currently available locally, there is no safe path to repackage
@@ -124,7 +186,8 @@ YOLO26n from `SGSI` into the board-accepted `IG02` offline model format.
 
 The next required input is one of:
 
-- the vendor IPU/OpenDLA toolchain that emits `IG02` for IFLIEGEN/SSC8627;
+- the vendor IPU/OpenDLA package, including `image-dev_model_convert.tar` or
+  equivalent `OpenDLAModel`, that emits `IG02` for IFLIEGEN/SSC8627;
 - the exact packer for `I31.0.1_verified_25061010`, `I31.0.3_verified_25111209`,
   or the runtime-compatible I31 family;
 - a runtime package for this board that explicitly accepts SGS v1.3.8 `SGSI`
