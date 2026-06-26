@@ -86,6 +86,27 @@ static int check_ret(const char *name, MI_S32 ret)
     return 0;
 }
 
+static int read_model(void *dst_buf, int offset, int size, char *ctx)
+{
+    FILE *fp;
+    size_t nread;
+
+    /* ponytail: probe-only; reopen per read instead of carrying file state. */
+    fp = fopen(ctx, "rb");
+    if (fp == NULL)
+    {
+        return -1;
+    }
+    if (fseek(fp, offset, SEEK_SET) != 0)
+    {
+        fclose(fp);
+        return -1;
+    }
+    nread = fread(dst_buf, 1, (size_t)size, fp);
+    fclose(fp);
+    return nread == (size_t)size ? 0 : -1;
+}
+
 int main(int argc, char **argv)
 {
     const char *model_path;
@@ -111,7 +132,7 @@ int main(int argc, char **argv)
     printf("mi_ipu_api=%s header=%s\n", MI_IPU_API_VERSION, MI_IPU_HEAD_VER);
 
     memset(&info, 0, sizeof(info));
-    ret = MI_IPU_GetOfflineModeStaticInfo(NULL, (char *)model_path, &info);
+    ret = MI_IPU_GetOfflineModeStaticInfo(read_model, (char *)model_path, &info);
     if (check_ret("MI_IPU_GetOfflineModeStaticInfo", ret) != 0)
     {
         return 1;
@@ -148,7 +169,7 @@ int main(int argc, char **argv)
     chn_attr.u32InputBufDepth = 1;
     chn_attr.u32OutputBufDepth = 1;
     chn_attr.u32BatchMax = 1;
-    ret = MI_IPU_CreateCHN(&chn, &chn_attr, NULL, (char *)model_path);
+    ret = MI_IPU_CreateCHN(&chn, &chn_attr, read_model, (char *)model_path);
     if (check_ret("MI_IPU_CreateCHN", ret) != 0)
     {
         goto fail;
