@@ -119,4 +119,6 @@ Local SDK paths worth checking after extraction:
 
 ## Next Step
 
-Run the existing IFLIEGEN DLA/IPU sample path with the generated `yolo26n_640x640.img` and confirm the board runtime accepts the model version. Do that before writing a custom offline runner.
+The generated `yolo26n_640x640.img` has been copied to `/customer/yolo26n/` on the board and verified by SHA256. See [docs/yolo26n-offline/2026-06-26-board-img-transfer.md](docs/yolo26n-offline/2026-06-26-board-img-transfer.md).
+
+Next: run the existing IFLIEGEN DLA/IPU sample path with `/customer/yolo26n/yolo26n_640x640.img` and confirm the board runtime accepts the model version. Do that before writing a custom offline runner.

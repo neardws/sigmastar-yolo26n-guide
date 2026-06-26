@@ -29,10 +29,11 @@ V1 scope is offline image inference only. Do not add camera, RTSP, display, over
 1. Read `README.md` and `docs/board-baseline/2026-06-26-ifliegen-serial.md`.
 2. Read `docs/board-baseline/2026-06-26-ifliegen-ipu-runtime.md`.
 3. Read `docs/yolo26n-offline/2026-06-26-headsplit-sgs-img.md`.
-4. Read `docs/yolo26n-offline/2026-06-26-server-bringup.md`.
-5. Confirm Git status. Stage only intentional doc or source files; large vendor packages are local inputs, not repo content.
-6. Use the build server for extraction, model export, conversion, and cross compilation.
-7. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
+4. Read `docs/yolo26n-offline/2026-06-26-board-img-transfer.md`.
+5. Read `docs/yolo26n-offline/2026-06-26-server-bringup.md`.
+6. Confirm Git status. Stage only intentional doc or source files; large vendor packages are local inputs, not repo content.
+7. Use the build server for extraction, model export, conversion, and cross compilation.
+8. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
 
 ## Local Inputs
 
@@ -95,6 +96,7 @@ Known checksums from 2026-06-26:
 - `yolo26n_raw_resize_sizes_sgs_headsplit.onnx`: `0c3b4655801d8dfacda49c1d3ef689310dea491ecfbba9412a45719c6800bb6f`
 - `Debug_yolo26n_raw_resize_sizes_sgs_i31_float.sim`: `511dd823093e10485776d73d18b07f323118dbd4a6592283402823273fdce196`
 - `yolo26n_640x640.img`: `5eeb7af3c8935b036d0bb7e0b8dd6bb8a0cc5506dcab42e397b9be2290591aa1`
+- Board copy: `/customer/yolo26n/yolo26n_640x640.img`, same SHA256, copied over Ethernet after temporarily setting board `eth0` to `192.168.31.230/24`.
 
 Export command source:
 
