@@ -29,7 +29,7 @@ A minimal OpenDLAModel-style local wrapper now exists, but the direct `ConvertTo
 
 ## Current Board
 
-Serial baseline is archived at [docs/board-baseline/2026-06-26-ifliegen-serial.md](docs/board-baseline/2026-06-26-ifliegen-serial.md).
+Serial baseline is archived at [docs/board-baseline/2026-06-26-ifliegen-serial.md](docs/board-baseline/2026-06-26-ifliegen-serial.md). IPU runtime details are archived at [docs/board-baseline/2026-06-26-ifliegen-ipu-runtime.md](docs/board-baseline/2026-06-26-ifliegen-ipu-runtime.md).
 
 Known facts from the board:
 
@@ -42,6 +42,10 @@ Known facts from the board:
 - Storage: 128 MiB SLC NAND, UBIFS for writable partitions
 - Network: `eth0` has `192.168.1.30/24`, but showed `NO-CARRIER` during capture
 - Serial console: `/dev/cu.usbserial-0001`, `115200 8N1`
+- IPU runtime: `mi_ipu` lib/driver `v1.0.7`
+- Kernel log chip hint: `chipidx 18, revision 1`
+- IPU module build: `project_commit.e011565 sdk_commit.d0b70b1 sdklinux_commit.f3e02de build_time.2026-04-09_18-22-02`
+- Board-side loader contains a model-version mismatch check, so the SGS `.img` must match this runtime
 
 ## Local Materials
 

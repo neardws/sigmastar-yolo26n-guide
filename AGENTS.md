@@ -17,6 +17,9 @@ V1 scope is offline image inference only. Do not add camera, RTSP, display, over
 - Board model: `IFLIEGEN`
 - Kernel: `Linux 4.9.84`
 - Userland route: uClibc-oriented, writable `/config` and `/customer`
+- IPU runtime: `mi_ipu` lib/driver `v1.0.7`
+- Kernel log chip hint: `chipidx 18, revision 1`
+- IPU module build: `project_commit.e011565 sdk_commit.d0b70b1 sdklinux_commit.f3e02de build_time.2026-04-09_18-22-02`
 - Build server: `ssh neardws@192.168.31.211`
 - Server workspace: `~/sigmastar-yolo26n`
 - CoMake source page: `https://dev.comake.online/home/article/7055`
@@ -24,10 +27,11 @@ V1 scope is offline image inference only. Do not add camera, RTSP, display, over
 ## Do First
 
 1. Read `README.md` and `docs/board-baseline/2026-06-26-ifliegen-serial.md`.
-2. Read `docs/yolo26n-offline/2026-06-26-server-bringup.md`.
-3. Confirm Git status. Stage only intentional doc or source files; large vendor packages are local inputs, not repo content.
-4. Use the build server for extraction, model export, conversion, and cross compilation.
-5. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
+2. Read `docs/board-baseline/2026-06-26-ifliegen-ipu-runtime.md`.
+3. Read `docs/yolo26n-offline/2026-06-26-server-bringup.md`.
+4. Confirm Git status. Stage only intentional doc or source files; large vendor packages are local inputs, not repo content.
+5. Use the build server for extraction, model export, conversion, and cross compilation.
+6. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
 
 ## Local Inputs
 
@@ -110,6 +114,8 @@ Observed boundaries:
 - Forcing the I31 path plus ONNX `Resize` size patching reaches Debug model generation.
 - The bundled runtime backend exposes `py_wrapper1`, but not a usable I31 pywrapper; converting the I31 Debug model back to float fails.
 - The self-contained wrapper `scripts/yolo26n_sgs_convert.sh` also fails in the first direct `ConvertTool.py onnx` step on YOLO26n attention `MatMul`.
+- Brute-forcing the visible internal version names did not produce a float `.sim`: default and `Q_0` hit the YOLO26n `MatMul` limit, while non-default names fail earlier in the bundled TFLite schema/runtime path.
+- The board-side loader contains `Model version: %s doesn't match this platform`, and the board reports `chipidx 18, revision 1`; this is the strongest clue to request the exact SSC8627 runtime/toolchain mapping.
 
 Next useful action is to obtain the correct SGS IPU toolchain/runtime package or internal version mapping for `SSC8627`. Do not spend time writing the board runner until a real `.img` exists.
 

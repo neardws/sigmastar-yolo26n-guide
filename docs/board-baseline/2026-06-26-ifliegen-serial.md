@@ -23,6 +23,7 @@ Captured on 2026-06-26 from macOS over a Waveshare CP2102 USB-to-UART adapter.
 - NAND: 128 MiB SLC NAND reported by kernel log
 - Network: `eth0` configured as `192.168.1.30/24`, MAC `00:11:22:33:44:55`, link state includes `NO-CARRIER`
 - Board time during capture: `Thu Jan 1 00:08:51 UTC 1970`, so RTC/system time was not set
+- IPU runtime details from the same board are archived separately in [2026-06-26-ifliegen-ipu-runtime.md](2026-06-26-ifliegen-ipu-runtime.md)
 
 ## Raw Excerpts
 
