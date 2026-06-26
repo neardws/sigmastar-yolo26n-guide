@@ -2,9 +2,11 @@
 
 ## Objective
 
-Deploy `YOLO26n` on the Sigmastar IFLIEGEN board and get it running.
+Deploy official `YOLO26n` on the Sigmastar IFLIEGEN board and get offline single-image inference running.
 
 Use the existing IFLIEGEN SDK/IPU path first. Do not build a new framework until the vendor sample path is proven insufficient.
+
+V1 scope is offline image inference only. Do not add camera, RTSP, display, overlay UI, or firmware flashing work unless the user explicitly changes scope.
 
 ## Ground Truth
 
@@ -15,14 +17,16 @@ Use the existing IFLIEGEN SDK/IPU path first. Do not build a new framework until
 - Kernel: `Linux 4.9.84`
 - Userland route: uClibc-oriented, writable `/config` and `/customer`
 - Build server: `ssh neardws@192.168.31.211`
+- Server workspace: `~/sigmastar-yolo26n`
 - CoMake source page: `https://dev.comake.online/home/article/7055`
 
 ## Do First
 
 1. Read `README.md` and `docs/board-baseline/2026-06-26-ifliegen-serial.md`.
-2. Confirm Git status. Stage only intentional doc or source files; large vendor packages are currently local inputs, not repo content.
-3. Use the build server for extraction and compilation.
-4. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
+2. Read `docs/yolo26n-offline/2026-06-26-server-bringup.md`.
+3. Confirm Git status. Stage only intentional doc or source files; large vendor packages are local inputs, not repo content.
+4. Use the build server for extraction, model export, conversion, and cross compilation.
+5. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
 
 ## Local Inputs
 
@@ -66,7 +70,45 @@ export PATH="$PWD/arm-linaro-linux-uclibcgnueabihf-9.1.0/bin:$PATH"
 arm-linaro-linux-uclibcgnueabihf-gcc -v
 ```
 
-If SSH resets, retry once before changing assumptions; one probe succeeded and one later probe reset during key exchange.
+Verified server-side compiler:
+
+- `arm-linaro-linux-uclibcgnueabihf-gcc (crosstool-NG 1.24.0) 9.1.0`
+
+If SSH resets, retry once before changing assumptions; earlier probes showed the server is usable but can be flaky.
+
+## Current YOLO26n Artifacts
+
+Artifacts live on the server under `~/sigmastar-yolo26n/artifacts/yolo26n/`; do not copy them into this Git repo unless explicitly asked.
+
+Known checksums from 2026-06-26:
+
+- `yolo26n.pt`: `9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef`
+- `yolo26n.onnx`: `9fe3058874b753510b01f153fbfdc648062567e7d9907f8f313a126c8bb18647`
+- `yolo26n_raw.onnx`: `27df8137c4624b49ed43ba4a7501daa766c71553400645bcad292ad67eb3bd8a`
+- `yolo26n_raw_resize_sizes_sgs.onnx`: `c7e8f56ab0aa459a24a19c66eaa9a9ece554f3fd49a968e1e468d16bf9635189`
+- `Debug_yolo26n_raw_resize_sizes_sgs_i31_float.sim`: `511dd823093e10485776d73d18b07f323118dbd4a6592283402823273fdce196`
+
+Export command source:
+
+- `scripts/export_yolo26n_onnx.py`
+
+Experimental SGS Debug conversion source:
+
+- `scripts/sgs_i31_debug_convert.py`
+
+## Current Blocker
+
+The supplied `SGS_IPU_Toolchain_v1.3.8(1).tar.xz` does not currently produce a deployable YOLO26n `.img`.
+
+Observed boundaries:
+
+- Default toolchain version is `VERSION = '1.3.8_verified_26042315'`, so `get_sdk_version()` is `1`.
+- `SGS_converter.py` rejects this default path for new SGS conversion before useful `soc_version` handling.
+- Default conversion of raw YOLO26n fails on a `MatMul` limitation.
+- Forcing the I31 path plus ONNX `Resize` size patching reaches Debug model generation.
+- The bundled runtime backend exposes `py_wrapper1`, but not a usable I31 pywrapper; converting the I31 Debug model back to float fails.
+
+Next useful action is to obtain the correct SGS IPU toolchain/runtime package for this board SoC, or official guidance for the exact `soc_version` and pywrapper combination. Do not spend time writing the board runner until a real `.img` exists.
 
 ## Deployment Plan
 

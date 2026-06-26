@@ -1,1 +1,21 @@
 .DS_Store
+__pycache__/
+*.pyc
+
+# Local vendor drops and board/toolchain packages. Keep these out of git.
+Ifliegen_ILSSV02C11/
+Maruko-ILS00V1.5.0-TINY/
+SSC8627XE(QFN128)-HW/
+SSZ034A-S01A-S_SSC387DE_385DE_20250801_HDK/
+SGS_IPU_Toolchain_v*.tar.xz
+
+# Generated model artifacts and conversion logs.
+artifacts/
+work/
+logs/
+*.pt
+*.onnx
+*.sim
+*.img
+*.bin
+*.yuv
