@@ -32,5 +32,4 @@ def image_preprocess(img_path: str, norm: bool = True) -> np.ndarray:
         image = image.astype("float32") / 255.0
     else:
         image = image.astype("uint8")
-    image = np.transpose(image, (2, 0, 1))
     return np.expand_dims(image, 0)

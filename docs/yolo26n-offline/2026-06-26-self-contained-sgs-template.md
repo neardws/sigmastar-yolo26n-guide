@@ -4,7 +4,7 @@
 
 Tried the smallest replacement for the missing OpenDLAModel wrapper: local config, local preprocessing script, and direct calls into `SGS_IPU_Toolchain_v1.3.8`.
 
-No board runner was written because the conversion did not produce a deployable `.img`.
+No board runner was written in this step.
 
 ## Files Added
 
@@ -41,7 +41,7 @@ Toolchain version:
 1.3.8_verified_26042315
 ```
 
-Preprocess check inside the SGS Docker image:
+Original preprocess check inside the SGS Docker image:
 
 ```text
 (1, 3, 640, 640) float32 0.0 1.0
@@ -130,4 +130,10 @@ The live board reports:
 
 See [../board-baseline/2026-06-26-ifliegen-ipu-runtime.md](../board-baseline/2026-06-26-ifliegen-ipu-runtime.md).
 
-Next useful action is still to get the SSC8627 internal version/runtime mapping or a matching OpenDLA/Toolchain package. Brute-forcing the internal names in this package did not solve it. Do not write the board-side offline runner until a real `.img` exists.
+## Follow-up: Head-split Fix
+
+The old route can produce a server-side `.img` after rewriting YOLO26n's 2-head 4D attention `MatMul` nodes into per-head 3D `MatMul` nodes.
+
+See [2026-06-26-headsplit-sgs-img.md](2026-06-26-headsplit-sgs-img.md).
+
+Do not write the board-side offline runner until the existing IFLIEGEN DLA/IPU sample path confirms that the board accepts the generated `.img`.

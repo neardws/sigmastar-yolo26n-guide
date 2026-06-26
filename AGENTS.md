@@ -28,10 +28,11 @@ V1 scope is offline image inference only. Do not add camera, RTSP, display, over
 
 1. Read `README.md` and `docs/board-baseline/2026-06-26-ifliegen-serial.md`.
 2. Read `docs/board-baseline/2026-06-26-ifliegen-ipu-runtime.md`.
-3. Read `docs/yolo26n-offline/2026-06-26-server-bringup.md`.
-4. Confirm Git status. Stage only intentional doc or source files; large vendor packages are local inputs, not repo content.
-5. Use the build server for extraction, model export, conversion, and cross compilation.
-6. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
+3. Read `docs/yolo26n-offline/2026-06-26-headsplit-sgs-img.md`.
+4. Read `docs/yolo26n-offline/2026-06-26-server-bringup.md`.
+5. Confirm Git status. Stage only intentional doc or source files; large vendor packages are local inputs, not repo content.
+6. Use the build server for extraction, model export, conversion, and cross compilation.
+7. Treat `YOLO26n` as the target model. Do not silently replace it with YOLOv8n; the CoMake YOLOv8n article is only the deployment pattern.
 
 ## Local Inputs
 
@@ -91,7 +92,9 @@ Known checksums from 2026-06-26:
 - `yolo26n.onnx`: `9fe3058874b753510b01f153fbfdc648062567e7d9907f8f313a126c8bb18647`
 - `yolo26n_raw.onnx`: `27df8137c4624b49ed43ba4a7501daa766c71553400645bcad292ad67eb3bd8a`
 - `yolo26n_raw_resize_sizes_sgs.onnx`: `c7e8f56ab0aa459a24a19c66eaa9a9ece554f3fd49a968e1e468d16bf9635189`
+- `yolo26n_raw_resize_sizes_sgs_headsplit.onnx`: `0c3b4655801d8dfacda49c1d3ef689310dea491ecfbba9412a45719c6800bb6f`
 - `Debug_yolo26n_raw_resize_sizes_sgs_i31_float.sim`: `511dd823093e10485776d73d18b07f323118dbd4a6592283402823273fdce196`
+- `yolo26n_640x640.img`: `5eeb7af3c8935b036d0bb7e0b8dd6bb8a0cc5506dcab42e397b9be2290591aa1`
 
 Export command source:
 
@@ -101,9 +104,9 @@ Experimental SGS Debug conversion source:
 
 - `scripts/sgs_i31_debug_convert.py`
 
-## Current Blocker
+## Current Status
 
-The supplied `SGS_IPU_Toolchain_v1.3.8(1).tar.xz` does not currently produce a deployable YOLO26n `.img`.
+The supplied `SGS_IPU_Toolchain_v1.3.8(1).tar.xz` now produces a server-side YOLO26n `.img` through the old SDK `1` route, after applying the head-split ONNX patch.
 
 Observed boundaries:
 
@@ -111,13 +114,13 @@ Observed boundaries:
 - `--soc_version SSC8627` is accepted syntactically, but `set_soc_version("SSC8627")` does not update `calibrator_custom.versions.VERSION`; conversion remains on SDK version `1`.
 - Forcing `SSC8627.0.0` prints `Not Found version: SSC8627.0.0` and fails early.
 - Default conversion of raw YOLO26n fails on a `MatMul` limitation.
+- The working patch splits each 2-head 4D attention `MatMul` into two 1-head 3D `MatMul` nodes and concatenates the result.
 - Forcing the I31 path plus ONNX `Resize` size patching reaches Debug model generation.
 - The bundled runtime backend exposes `py_wrapper1`, but not a usable I31 pywrapper; converting the I31 Debug model back to float fails.
-- The self-contained wrapper `scripts/yolo26n_sgs_convert.sh` also fails in the first direct `ConvertTool.py onnx` step on YOLO26n attention `MatMul`.
 - Brute-forcing the visible internal version names did not produce a float `.sim`: default and `Q_0` hit the YOLO26n `MatMul` limit, while non-default names fail earlier in the bundled TFLite schema/runtime path.
-- The board-side loader contains `Model version: %s doesn't match this platform`, and the board reports `chipidx 18, revision 1`; this is the strongest clue to request the exact SSC8627 runtime/toolchain mapping.
+- The board-side loader contains `Model version: %s doesn't match this platform`, and the board reports `chipidx 18, revision 1`; the generated `.img` still needs board-side load validation.
 
-Next useful action is to obtain the correct SGS IPU toolchain/runtime package or internal version mapping for `SSC8627`. Do not spend time writing the board runner until a real `.img` exists.
+Next useful action is to run the existing IFLIEGEN DLA/IPU sample path with `yolo26n_640x640.img`. Do not write a new runner until the board accepts the generated model.
 
 ## Deployment Plan
 
