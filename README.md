@@ -23,7 +23,17 @@ Server-side model export is working. The official `yolo26n.pt` loads through Ult
 - End-to-end YOLO26 output: `output0 [1, 300, 6]`
 - Raw tensor output for server-side decode: `output0 [1, 84, 8400]`
 
-SGS conversion now produces a server-side offline `.img` through the old SDK `1` route after splitting YOLO26n's 2-head attention `MatMul` nodes into 1-head 3D `MatMul` nodes. The generated model is not board-validated yet. See [docs/yolo26n-offline/2026-06-26-headsplit-sgs-img.md](docs/yolo26n-offline/2026-06-26-headsplit-sgs-img.md).
+The old SGS `1.3.8` route can produce an `.img`, but that artifact uses the
+wrong container for this board and is rejected by the runtime. The newer
+`SGS_IPU_Toolchain_26042818` route with `--soc_version ifliegen` produces an
+`IG02` model for `I31.0.6_verified_26042818`; the board accepts it and runs one
+offline YOLO26n invoke successfully. See
+[docs/yolo26n-offline/2026-06-29-ifliegen-yolo26n-invoke.md](docs/yolo26n-offline/2026-06-29-ifliegen-yolo26n-invoke.md).
+
+The board `output0 [300,6]` result has also been decoded back to original image
+coordinates and compared against ONNX/PyTorch references. At `conf >= 0.25`, all
+three paths produce 5 detections with no class mismatches. See
+[docs/yolo26n-offline/2026-06-29-output0-decode-alignment.md](docs/yolo26n-offline/2026-06-29-output0-decode-alignment.md).
 
 ## Current Board
 
@@ -113,12 +123,15 @@ Local SDK paths worth checking after extraction:
 ## Scripts
 
 - [scripts/export_yolo26n_onnx.py](scripts/export_yolo26n_onnx.py) exports official `YOLO26n` ONNX variants, patches fixed `Resize` sizes for SGS, and creates the head-split ONNX used by the old SGS route.
+- [scripts/compare_yolo26n_board_output.py](scripts/compare_yolo26n_board_output.py) decodes board `output0 [300,6]`, reverses letterboxing, and compares with ONNX/PyTorch references.
 - [scripts/sgs_i31_debug_convert.py](scripts/sgs_i31_debug_convert.py) reproduces the experimental Debug conversion for the SSC8627 bring-up inside the SGS toolchain process.
 - [scripts/yolo26n_sgs_convert.sh](scripts/yolo26n_sgs_convert.sh) is the minimal direct SGS conversion wrapper. It uses Docker for ONNX to float and float to fixed, then runs the 32-bit compiler tools on the host.
 - [scripts/yolo26n_preprocess.py](scripts/yolo26n_preprocess.py) is the YOLO26n calibration preprocessing script.
+- [tools/yolo26n_offline_runner.c](tools/yolo26n_offline_runner.c) is the
+  smallest board-side offline invoke runner used for the first successful
+  YOLO26n board run.
 
 ## Next Step
 
-The generated `yolo26n_640x640.img` has been copied to `/customer/yolo26n/` on the board and verified by SHA256. See [docs/yolo26n-offline/2026-06-26-board-img-transfer.md](docs/yolo26n-offline/2026-06-26-board-img-transfer.md).
-
-Next: run the existing IFLIEGEN DLA/IPU sample path with `/customer/yolo26n/yolo26n_640x640.img` and confirm the board runtime accepts the model version. Do that before writing a custom offline runner.
+Package the working conversion and invoke commands into one short reproducible
+server-to-board runbook.
