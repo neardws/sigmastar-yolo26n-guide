@@ -35,6 +35,14 @@ coordinates and compared against ONNX/PyTorch references. At `conf >= 0.25`, all
 three paths produce 5 detections with no class mismatches. See
 [docs/yolo26n-offline/2026-06-29-output0-decode-alignment.md](docs/yolo26n-offline/2026-06-29-output0-decode-alignment.md).
 
+The offline invoke path now has a layered evaluation suite covering resource
+usage, latency stability, single-image Board / ONNX / PyTorch fidelity, and COCO
+val2017 subset AP with Ground Truth. The formal small benchmark uses `N=500`
+images selected with `seed=8627`; the board path reaches `0.4098 AP`,
+`0.5579 AP50`, and a long-run pure-IPU mean latency of `19.172 ms`
+(`52.16 FPS`). See
+[docs/yolo26n-offline/2026-06-29-yolo26n-evaluation-suite.md](docs/yolo26n-offline/2026-06-29-yolo26n-evaluation-suite.md).
+
 ## Current Board
 
 Serial baseline is archived at [docs/board-baseline/2026-06-26-ifliegen-serial.md](docs/board-baseline/2026-06-26-ifliegen-serial.md). IPU runtime details are archived at [docs/board-baseline/2026-06-26-ifliegen-ipu-runtime.md](docs/board-baseline/2026-06-26-ifliegen-ipu-runtime.md).
@@ -124,14 +132,16 @@ Local SDK paths worth checking after extraction:
 
 - [scripts/export_yolo26n_onnx.py](scripts/export_yolo26n_onnx.py) exports official `YOLO26n` ONNX variants, patches fixed `Resize` sizes for SGS, and creates the head-split ONNX used by the old SGS route.
 - [scripts/compare_yolo26n_board_output.py](scripts/compare_yolo26n_board_output.py) decodes board `output0 [300,6]`, reverses letterboxing, and compares with ONNX/PyTorch references.
+- [scripts/evaluate_yolo26n_coco_subset.py](scripts/evaluate_yolo26n_coco_subset.py) runs the fixed COCO val2017 subset evaluation across Board, ONNX, and PyTorch outputs.
+- [scripts/make_yolo26n_result_visuals.py](scripts/make_yolo26n_result_visuals.py) renders detection, latency, resource, AP, and COCO error-example PNGs.
 - [scripts/sgs_i31_debug_convert.py](scripts/sgs_i31_debug_convert.py) reproduces the experimental Debug conversion for the SSC8627 bring-up inside the SGS toolchain process.
 - [scripts/yolo26n_sgs_convert.sh](scripts/yolo26n_sgs_convert.sh) is the minimal direct SGS conversion wrapper. It uses Docker for ONNX to float and float to fixed, then runs the 32-bit compiler tools on the host.
 - [scripts/yolo26n_preprocess.py](scripts/yolo26n_preprocess.py) is the YOLO26n calibration preprocessing script.
 - [tools/yolo26n_offline_runner.c](tools/yolo26n_offline_runner.c) is the
-  smallest board-side offline invoke runner used for the first successful
-  YOLO26n board run.
+  board-side offline invoke runner used for YOLO26n board runs and parseable
+  latency/resource logs.
 
 ## Next Step
 
-Package the working conversion and invoke commands into one short reproducible
-server-to-board runbook.
+Use the evaluation suite as the offline baseline. The next separate benchmark is
+either full COCO val2017 or an end-to-end camera pipeline FPS run.

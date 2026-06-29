@@ -8,6 +8,7 @@ Maruko-ILS00V1.5.0-TINY/
 SSC8627XE(QFN128)-HW/
 SSZ034A-S01A-S_SSC387DE_385DE_20250801_HDK/
 SGS_IPU_Toolchain_v*.tar.xz
+SGS_IPU_Toolchain_*.zip
 
 # Generated model artifacts and conversion logs.
 artifacts/

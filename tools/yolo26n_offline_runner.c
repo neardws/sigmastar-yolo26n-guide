@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 
 #include "mi_sys.h"
 #include "mi_ipu.h"
@@ -108,21 +109,90 @@ static MI_IPU_TensorVector_t *alloc_tensor_vector(void)
     return vec;
 }
 
+static long long now_us(void)
+{
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (long long)tv.tv_sec * 1000000LL + tv.tv_usec;
+}
+
+static long read_status_kb(const char *key)
+{
+    FILE *fp = fopen("/proc/self/status", "r");
+    char line[256];
+    long value = -1;
+    size_t key_len = strlen(key);
+
+    if (fp == NULL)
+    {
+        return -1;
+    }
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
+        if (strncmp(line, key, key_len) == 0)
+        {
+            sscanf(line + key_len, "%ld", &value);
+            break;
+        }
+    }
+    fclose(fp);
+    return value;
+}
+
+static long read_meminfo_kb(const char *key)
+{
+    FILE *fp = fopen("/proc/meminfo", "r");
+    char line[256];
+    long value = -1;
+    size_t key_len = strlen(key);
+
+    if (fp == NULL)
+    {
+        return -1;
+    }
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
+        if (strncmp(line, key, key_len) == 0)
+        {
+            sscanf(line + key_len, "%ld", &value);
+            break;
+        }
+    }
+    fclose(fp);
+    return value;
+}
+
+static void print_resource(const char *stage, MI_U32 variable_size, MI_U32 input_size, MI_U32 output_size)
+{
+    printf("resource stage=%s vmrss_kb=%ld vmhwm_kb=%ld memfree_kb=%ld memavailable_kb=%ld "
+           "variable_buffer_size=%u input_buffer_size=%u output_buffer_size=%u\n",
+           stage, read_status_kb("VmRSS:"), read_status_kb("VmHWM:"), read_meminfo_kb("MemFree:"),
+           read_meminfo_kb("MemAvailable:"), variable_size, input_size, output_size);
+}
+
 int main(int argc, char **argv)
 {
     const char *model_path;
     const char *input_path;
     const char *output_path;
-    MI_IPU_OfflineModelStaticInfo_t info;
+    MI_IPU_OfflineModelStaticInfo_t info = {0};
     MI_IPU_DevAttr_t dev_attr;
     MI_IPUChnAttr_t chn_attr;
     MI_IPU_SubNet_InputOutputDesc_t desc;
     MI_IPU_TensorVector_t *input_vec = NULL;
     MI_IPU_TensorVector_t *output_vec = NULL;
     MI_IPU_CHN chn = 0;
-    MI_U32 input_size;
-    MI_U32 output_size;
+    MI_U32 input_size = 0;
+    MI_U32 output_size = 0;
     MI_S32 ret;
+    long long start_us;
+    long long elapsed_us;
+    long long min_us = 0;
+    long long max_us = 0;
+    long long sum_us = 0;
+    int loops = 1;
+    int warmup = 0;
+    int i;
     int sys_inited = 0;
     int dev_created = 0;
     int chn_created = 0;
@@ -130,20 +200,32 @@ int main(int argc, char **argv)
     int output_got = 0;
     int exit_code = 1;
 
-    if (argc != 4)
+    if (argc != 4 && argc != 6)
     {
-        fprintf(stderr, "usage: %s MODEL.img INPUT_NV12.bin OUTPUT.bin\n", argv[0]);
+        fprintf(stderr, "usage: %s MODEL.img INPUT_NV12.bin OUTPUT.bin [LOOPS WARMUP]\n", argv[0]);
         return 2;
     }
 
     model_path = argv[1];
     input_path = argv[2];
     output_path = argv[3];
+    if (argc == 6)
+    {
+        loops = atoi(argv[4]);
+        warmup = atoi(argv[5]);
+        if (loops <= 0 || warmup < 0)
+        {
+            fprintf(stderr, "LOOPS must be > 0 and WARMUP must be >= 0\n");
+            return 2;
+        }
+    }
 
     printf("model=%s\n", model_path);
     printf("input=%s\n", input_path);
     printf("output=%s\n", output_path);
+    printf("loops=%d warmup=%d\n", loops, warmup);
     printf("mi_ipu_api=%s header=%s\n", MI_IPU_API_VERSION, MI_IPU_HEAD_VER);
+    print_resource("start", 0, 0, 0);
 
     memset(&info, 0, sizeof(info));
     ret = MI_IPU_GetOfflineModeStaticInfo(read_model, (char *)model_path, &info);
@@ -169,6 +251,7 @@ int main(int argc, char **argv)
         goto cleanup;
     }
     dev_created = 1;
+    print_resource("after_device", info.u32VariableBufferSize, 0, 0);
 
     memset(&chn_attr, 0, sizeof(chn_attr));
     chn_attr.u32InputBufDepth = 1;
@@ -181,6 +264,7 @@ int main(int argc, char **argv)
     }
     chn_created = 1;
     printf("channel=%u\n", chn);
+    print_resource("after_channel", info.u32VariableBufferSize, 0, 0);
 
     memset(&desc, 0, sizeof(desc));
     ret = MI_IPU_GetInOutTensorDesc(chn, &desc);
@@ -206,6 +290,7 @@ int main(int argc, char **argv)
            desc.astMI_OutputTensorDescs[0].name, output_size,
            desc.astMI_OutputTensorDescs[0].eElmFormat,
            desc.astMI_OutputTensorDescs[0].eLayoutType);
+    print_resource("after_desc", info.u32VariableBufferSize, input_size, output_size);
 
     input_vec = alloc_tensor_vector();
     output_vec = alloc_tensor_vector();
@@ -228,6 +313,7 @@ int main(int argc, char **argv)
         goto cleanup;
     }
     output_got = 1;
+    print_resource("after_tensors", info.u32VariableBufferSize, input_size, output_size);
 
     if (read_exact_file(input_path, input_vec->astArrayTensors[0].ptTensorData[0], input_size) != 0)
     {
@@ -239,11 +325,45 @@ int main(int argc, char **argv)
         goto cleanup;
     }
 
-    ret = MI_IPU_Invoke(chn, input_vec, output_vec);
-    if (check_ret("MI_IPU_Invoke", ret) != 0)
+    for (i = 0; i < warmup; ++i)
     {
-        goto cleanup;
+        ret = MI_IPU_Invoke(chn, input_vec, output_vec);
+        if (ret != MI_SUCCESS)
+        {
+            printf("MI_IPU_Invoke warmup failed: index=%d ret=%d hex=0x%x\n", i, ret, ret);
+            goto cleanup;
+        }
     }
+    if (warmup > 0)
+    {
+        printf("warmup_done=%d\n", warmup);
+    }
+
+    for (i = 0; i < loops; ++i)
+    {
+        start_us = now_us();
+        ret = MI_IPU_Invoke(chn, input_vec, output_vec);
+        elapsed_us = now_us() - start_us;
+        if (ret != MI_SUCCESS)
+        {
+            printf("MI_IPU_Invoke failed: index=%d ret=%d hex=0x%x\n", i, ret, ret);
+            goto cleanup;
+        }
+        printf("invoke_us[%d]=%lld\n", i, elapsed_us);
+        if (i == 0 || elapsed_us < min_us)
+        {
+            min_us = elapsed_us;
+        }
+        if (i == 0 || elapsed_us > max_us)
+        {
+            max_us = elapsed_us;
+        }
+        sum_us += elapsed_us;
+    }
+    printf("MI_IPU_Invoke ok\n");
+    printf("perf loops=%d warmup=%d min_us=%lld mean_us=%.2f max_us=%lld fps=%.2f\n",
+           loops, warmup, min_us, (double)sum_us / loops, max_us, 1000000.0 * loops / (double)sum_us);
+    print_resource("after_perf", info.u32VariableBufferSize, input_size, output_size);
 
     if (write_exact_file(output_path, output_vec->astArrayTensors[0].ptTensorData[0], output_size) != 0)
     {
@@ -253,6 +373,7 @@ int main(int argc, char **argv)
     exit_code = 0;
 
 cleanup:
+    print_resource("before_cleanup", info.u32VariableBufferSize, input_size, output_size);
     if (input_got)
     {
         check_ret("MI_IPU_PutInputTensors", MI_IPU_PutInputTensors(chn, input_vec));
