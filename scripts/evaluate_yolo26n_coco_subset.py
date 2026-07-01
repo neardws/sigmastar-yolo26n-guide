@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import subprocess
 import sys
@@ -274,8 +275,12 @@ def main() -> None:
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--score-threshold", type=float, default=0.001)
     parser.add_argument("--skip-board", action="store_true")
-    parser.add_argument("--board-host", default="root@192.168.31.240")
-    parser.add_argument("--board-key", default=Path("~/.ssh/sigmastar_ifliegen_rsa").expanduser(), type=Path)
+    parser.add_argument("--board-host", default=os.environ.get("YOLO26N_BOARD_HOST", "root@192.168.31.240"))
+    parser.add_argument(
+        "--board-key",
+        default=Path(os.environ.get("YOLO26N_BOARD_KEY", "~/.ssh/id_rsa")).expanduser(),
+        type=Path,
+    )
     parser.add_argument("--board-dir", default="/customer/yolo26n")
     parser.add_argument("--runner", default="yolo26n_offline_runner_glibc230")
     parser.add_argument("--model", default="yolo26n_640x640_i31_26042818.img")

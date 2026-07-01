@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import onnx
+import ultralytics
 from onnx import checker, helper, numpy_helper, shape_inference
 from ultralytics import YOLO
 
@@ -210,6 +211,10 @@ def main() -> None:
         copied = out_dir / weights_path.name
         if weights_path.resolve() != copied.resolve():
             shutil.copy2(weights_path, copied)
+
+    asset_image = Path(ultralytics.__file__).resolve().parent / "assets" / "bus.jpg"
+    if asset_image.exists():
+        shutil.copy2(asset_image, out_dir / "bus.jpg")
 
     for path in sorted(out_dir.glob("yolo26n*")):
         print(f"{path} sha256={sha256(path)} shapes={output_shapes(path) if path.suffix == '.onnx' else '-'}")

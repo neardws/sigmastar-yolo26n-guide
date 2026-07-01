@@ -10,8 +10,8 @@ Out of scope for this pass: camera input, RTSP, display, overlay UI, firmware fl
 
 ## Locations
 
-- Local repo: `/Users/neardws/Documents/sigmastar`
-- Build server: `neardws@192.168.31.211`
+- Local repo: this Git checkout
+- Build server: your Linux build host
 - Server workspace: `~/sigmastar-yolo26n`
 - Server artifacts: `~/sigmastar-yolo26n/artifacts/yolo26n/`
 - Server logs: `~/sigmastar-yolo26n/logs/`
@@ -75,10 +75,10 @@ Exported ONNX variants:
 Repro script:
 
 ```bash
-# from /Users/neardws/Documents/sigmastar on the Mac
-rsync -av scripts/ neardws@192.168.31.211:~/sigmastar-yolo26n/scripts/
+# from this Git checkout
+rsync -av scripts/ user@BUILD_SERVER:~/sigmastar-yolo26n/scripts/
 
-# on neardws@192.168.31.211
+# on the build host
 cd ~/sigmastar-yolo26n
 . .venv-yolo26/bin/activate
 python scripts/export_yolo26n_onnx.py --out-dir artifacts/yolo26n

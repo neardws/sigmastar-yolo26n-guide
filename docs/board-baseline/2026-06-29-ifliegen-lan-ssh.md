@@ -79,7 +79,7 @@ Connection to 192.168.31.240 22 port [tcp/ssh] succeeded
 Key login test:
 
 ```sh
-ssh -i ~/.ssh/sigmastar_ifliegen_rsa \
+ssh -i ~/.ssh/id_rsa \
   -o HostKeyAlgorithms=+ssh-rsa,ssh-dss \
   -o PubkeyAcceptedAlgorithms=+ssh-rsa \
   root@192.168.31.240 'hostname; id; ip addr show eth0 | sed -n "1,4p"'

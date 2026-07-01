@@ -13,7 +13,7 @@ repo.
 The board was reached over LAN SSH:
 
 ```sh
-ssh -i ~/.ssh/sigmastar_ifliegen_rsa \
+ssh -i ~/.ssh/id_rsa \
   -o HostKeyAlgorithms=+ssh-rsa \
   -o PubkeyAcceptedAlgorithms=+ssh-rsa \
   root@192.168.31.240
